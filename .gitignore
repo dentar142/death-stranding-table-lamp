@@ -1,0 +1,21 @@
+# OMC harness state (do not commit)
+.omc/
+
+# Temp test artifacts
+*.log
+serial_sniff.py
+serial_reboot.py
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# Editor / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db

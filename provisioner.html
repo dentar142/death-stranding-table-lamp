@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#0a0e14">
+<title>DSLamp 控制器</title>
+<style>
+:root{
+  --bg:#0a0e14; --card:#131822; --text:#d8e0eb; --muted:#6c7686;
+  --accent:#87ceeb; --accent-dark:#4a8cb5; --danger:#e84a5f; --ok:#4ade80;
+  --border:#1f2632;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{background:var(--bg);color:var(--text);}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;
+  padding:16px;max-width:480px;margin:0 auto;padding-bottom:80px;line-height:1.5;
+}
+h1{
+  font-size:18px;font-weight:500;color:var(--accent);
+  margin-bottom:4px;letter-spacing:2px;
+}
+.sub{font-size:12px;color:var(--muted);margin-bottom:16px;font-family:monospace;}
+.card{background:var(--card);border-radius:12px;padding:16px;margin-bottom:12px;border:1px solid var(--border);}
+.card h2{
+  font-size:12px;font-weight:500;color:var(--muted);
+  margin-bottom:12px;text-transform:uppercase;letter-spacing:1.5px;
+}
+button{
+  background:var(--accent);color:#001;border:none;padding:12px 16px;
+  border-radius:8px;font-size:14px;font-weight:600;width:100%;cursor:pointer;
+  transition:opacity .15s;font-family:inherit;
+}
+button:active{opacity:.6;}
+button:disabled{opacity:.4;}
+button.secondary{background:#222a38;color:var(--text);}
+button.danger{background:var(--danger);color:#fff;}
+button.ghost{background:transparent;color:var(--text);border:1px solid var(--border);}
+input[type=text],input[type=password]{
+  width:100%;background:#0a0e14;color:var(--text);border:1px solid var(--border);
+  padding:12px;border-radius:8px;font-size:14px;margin-bottom:8px;font-family:inherit;
+}
+input[type=color]{width:100%;height:50px;border:none;background:transparent;cursor:pointer;border-radius:8px;}
+input[type=range]{width:100%;accent-color:var(--accent);height:30px;}
+select{
+  width:100%;background:#0a0e14;color:var(--text);border:1px solid var(--border);
+  padding:12px;border-radius:8px;font-size:14px;font-family:inherit;
+}
+label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px;margin-top:12px;}
+.row{display:flex;gap:8px;}
+.row > *{flex:1;}
+.status{
+  background:#0a0e14;padding:12px;border-radius:8px;font-family:monospace;
+  font-size:12px;line-height:1.7;word-break:break-all;border:1px solid var(--border);
+}
+.badge{display:inline-block;padding:2px 8px;border-radius:4px;font-size:10px;font-weight:600;margin-left:4px;}
+.badge.on{background:var(--ok);color:#001;}
+.badge.off{background:#333;color:#888;}
+.toast{
+  position:fixed;bottom:20px;left:50%;transform:translateX(-50%);
+  background:var(--accent);color:#001;padding:10px 22px;border-radius:24px;
+  font-size:13px;font-weight:600;opacity:0;transition:opacity .3s;pointer-events:none;
+  box-shadow:0 4px 20px rgba(135,206,235,.3);
+}
+.toast.show{opacity:1;}
+.hidden{display:none !important;}
+.preset-row{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px;}
+.preset{aspect-ratio:1;border-radius:8px;cursor:pointer;border:2px solid transparent;transition:transform .15s;}
+.preset:active{transform:scale(.92);}
+.note{font-size:11px;color:var(--muted);margin-top:8px;}
+</style>
+</head>
+<body>
+
+<h1>◆ DSLAMP CONTROLLER</h1>
+<div class="sub" id="deviceLabel">未连接</div>
+
+<div class="card">
+  <button id="connectBtn">蓝牙连接灯</button>
+  <button id="disconnectBtn" class="ghost hidden" style="margin-top:8px">断开</button>
+  <div class="note">Android 用 Chrome / iOS 用 Bluefy 浏览器打开本页。</div>
+</div>
+
+<div id="panel" class="hidden">
+
+<div class="card">
+  <h2>开关</h2>
+  <div class="row">
+    <button onclick="send({power:true})">开</button>
+    <button class="secondary" onclick="send({power:false})">关</button>
+  </div>
+</div>
+
+<div class="card">
+  <h2>颜色</h2>
+  <input type="color" id="color" value="#87ceeb" oninput="onColor(this.value)">
+  <div class="preset-row">
+    <div class="preset" style="background:#87ceeb" onclick="setHex('#87ceeb')" title="天蓝"></div>
+    <div class="preset" style="background:#ffffff" onclick="setHex('#ffffff')" title="白"></div>
+    <div class="preset" style="background:#ffd166" onclick="setHex('#ffd166')" title="暖黄"></div>
+    <div class="preset" style="background:#ff6464" onclick="setHex('#ff6464')" title="红"></div>
+    <div class="preset" style="background:#64ff96" onclick="setHex('#64ff96')" title="绿"></div>
+    <div class="preset" style="background:#a78bfa" onclick="setHex('#a78bfa')" title="紫"></div>
+    <div class="preset" style="background:#fb923c" onclick="setHex('#fb923c')" title="橙"></div>
+    <div class="preset" style="background:#1e293b" onclick="setHex('#1e293b')" title="深蓝"></div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>亮度 <span id="brValue" style="color:var(--accent);float:right">30%</span></h2>
+  <input type="range" id="brightness" min="0" max="100" value="30" oninput="onBrightness(this.value)">
+</div>
+
+<div class="card">
+  <h2>效果</h2>
+  <select id="effect" onchange="send({effect:this.value, power:true})">
+    <option value="static">纯色常亮</option>
+    <option value="rainbow_cycle">彩虹滚动</option>
+    <option value="rainbow_chase">彩虹流动</option>
+    <option value="breath">呼吸</option>
+    <option value="off">熄灭</option>
+  </select>
+</div>
+
+<div class="card">
+  <h2>Wi-Fi 配网</h2>
+  <label>SSID（必须 2.4G 网络）</label>
+  <input type="text" id="ssid" placeholder="网络名称" autocomplete="off">
+  <label>密码</label>
+  <input type="password" id="pass" placeholder="留空则视为开放网络" autocomplete="off">
+  <button onclick="sendWifi()">保存并连接</button>
+  <div class="note">保存后板子立即尝试连接此 Wi-Fi。蓝牙不会断开。</div>
+</div>
+
+<div class="card">
+  <h2>设备状态</h2>
+  <div class="status" id="state">—</div>
+</div>
+
+<div class="card">
+  <h2>高级</h2>
+  <button class="secondary" onclick="if(confirm('重启设备？')) send({reboot:true})">重启设备</button>
+  <button class="danger" style="margin-top:8px" onclick="if(confirm('清除已保存的 Wi-Fi 凭证？\n下次开机将进入纯 BLE 模式。')) send({clear_wifi:true})">清除 Wi-Fi 凭证</button>
+</div>
+
+</div>
+
+<div class="toast" id="toast">已发送</div>
+
+<script>
+const SVC='4f4f4d43-4c41-4d50-0001-000000000000';
+const CMD='4f4f4d43-4c41-4d50-0001-000000000001';
+const STA='4f4f4d43-4c41-4d50-0001-000000000002';
+
+let device, server, cmdChar, stateChar;
+
+function $(id){return document.getElementById(id);}
+function toast(msg){
+  const t=$('toast');t.textContent=msg;t.classList.add('show');
+  clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove('show'),1400);
+}
+
+$('connectBtn').onclick=async()=>{
+  if(!navigator.bluetooth){
+    alert('当前浏览器不支持 Web Bluetooth。\n\nAndroid: 用 Chrome\niOS: 用 Bluefy 浏览器');return;
+  }
+  try{
+    device=await navigator.bluetooth.requestDevice({
+      filters:[{namePrefix:'DSLamp-'}],
+      optionalServices:[SVC],
+    });
+    $('deviceLabel').textContent=device.name;
+    device.addEventListener('gattserverdisconnected',onDisc);
+    server=await device.gatt.connect();
+    const svc=await server.getPrimaryService(SVC);
+    cmdChar=await svc.getCharacteristic(CMD);
+    stateChar=await svc.getCharacteristic(STA);
+    await stateChar.startNotifications();
+    stateChar.addEventListener('characteristicvaluechanged',e=>{
+      onState(new TextDecoder().decode(e.target.value));
+    });
+    const v=await stateChar.readValue();
+    onState(new TextDecoder().decode(v));
+    $('panel').classList.remove('hidden');
+    $('connectBtn').classList.add('hidden');
+    $('disconnectBtn').classList.remove('hidden');
+    toast('已连接 '+device.name);
+  }catch(err){
+    console.error(err);
+    if(err.name!=='NotFoundError') alert('连接失败: '+err.message);
+  }
+};
+
+$('disconnectBtn').onclick=()=>{
+  if(device&&device.gatt.connected) device.gatt.disconnect();
+};
+
+function onDisc(){
+  $('deviceLabel').textContent='未连接';
+  $('panel').classList.add('hidden');
+  $('connectBtn').classList.remove('hidden');
+  $('disconnectBtn').classList.add('hidden');
+  toast('已断开');
+}
+
+async function send(obj){
+  if(!cmdChar){alert('未连接');return;}
+  try{
+    await cmdChar.writeValue(new TextEncoder().encode(JSON.stringify(obj)));
+    toast('已发送');
+  }catch(err){console.error(err);toast('发送失败');}
+}
+
+function sendWifi(){
+  const ssid=$('ssid').value.trim();
+  const pwd=$('pass').value;
+  if(!ssid){alert('请输入 SSID');return;}
+  send({wifi:{ssid,password:pwd}});
+}
+
+function setHex(hex){
+  $('color').value=hex;
+  onColor(hex);
+}
+
+let colorTimer;
+function onColor(hex){
+  const r=parseInt(hex.substr(1,2),16);
+  const g=parseInt(hex.substr(3,2),16);
+  const b=parseInt(hex.substr(5,2),16);
+  clearTimeout(colorTimer);
+  colorTimer=setTimeout(()=>send({color:[r,g,b],power:true,effect:'static'}),80);
+}
+
+let brTimer;
+function onBrightness(v){
+  $('brValue').textContent=v+'%';
+  clearTimeout(brTimer);
+  brTimer=setTimeout(()=>send({brightness:v/100}),80);
+}
+
+function onState(text){
+  try{
+    const s=JSON.parse(text);
+    $('state').innerHTML=
+      '<b>电源</b> '+(s.power?'<span class="badge on">ON</span>':'<span class="badge off">OFF</span>')+'<br>'+
+      '<b>颜色</b> rgb('+s.color.join(', ')+')<br>'+
+      '<b>亮度</b> '+Math.round(s.brightness*100)+'%<br>'+
+      '<b>效果</b> '+s.effect+'<br>'+
+      '<b>Wi-Fi</b> '+(s.wifi?'<span class="badge on">ON</span>':'<span class="badge off">OFF</span>')+
+      ' &nbsp; <b>MQTT</b> '+(s.mqtt?'<span class="badge on">ON</span>':'<span class="badge off">OFF</span>');
+    if(s.color){
+      const hex='#'+s.color.map(c=>c.toString(16).padStart(2,'0')).join('');
+      $('color').value=hex;
+    }
+    if(typeof s.brightness==='number'){
+      const v=Math.round(s.brightness*100);
+      $('brightness').value=v;
+      $('brValue').textContent=v+'%';
+    }
+    if(s.effect) $('effect').value=s.effect;
+  }catch(e){
+    $('state').textContent=text;
+  }
+}
+</script>
+</body>
+</html>
