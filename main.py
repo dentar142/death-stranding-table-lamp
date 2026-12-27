@@ -165,7 +165,7 @@ def wifi_tick():
         return
     try:
         wlan.active(True)
-        print("Wi-Fi connecting:", creds["ssid"])
+        print("Wi-Fi connecting")
         wlan.connect(creds["ssid"], creds.get("password", ""))
         wifi_state = _WIFI_CONNECTING
         wifi_t0 = now
@@ -216,7 +216,7 @@ def push_state():
             lamp["mqtt"] = False
 
 def handle_cmd(cmd, source):
-    print("[%s]" % source, cmd)
+    print("[%s] command received" % source)
     if "wifi" in cmd and isinstance(cmd["wifi"], dict):
         pending["wifi"] = cmd["wifi"]
     if cmd.get("clear_wifi"):
@@ -348,7 +348,7 @@ def process_pending():
         ssid = creds.get("ssid", "").strip()
         if ssid:
             save_wifi(ssid, creds.get("password", ""))
-            print("Wi-Fi creds saved:", ssid)
+            print("Wi-Fi creds saved")
             if mqtt_client:
                 try: mqtt_client.disconnect()
                 except: pass
